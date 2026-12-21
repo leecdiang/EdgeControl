@@ -86,7 +86,7 @@ This is the operational handoff for EdgeControl 1.6.0, built on the 1.5.1 reliab
 ### Tests, documentation, and release shell
 
 - `GestureEngineTests`, `MappingTests`, `DetentTests`, `SettingsTests`, `BrightnessRoutingTests`, `HapticEngineTests`, and synthetic trace helper (61 test methods in current source).
-- MIT license and no third-party source.
+- MITNC-1.0 license and no third-party source.
 - Runtime privacy/no-network statement and static repository guard.
 - Native-tools-only release build and DMG scripts.
 - DMG layout script positions `EdgeControl.app` left and `Applications` right.

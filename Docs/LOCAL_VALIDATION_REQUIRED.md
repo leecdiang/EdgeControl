@@ -147,4 +147,4 @@ File: `ECPrivateAPIBridge.c`, symbols `DisplayServicesGetBrightness` and `Displa
 - [ ] Notarize and staple the app/DMG.
 - [ ] Verify Gatekeeper on a second clean Mac.
 - [x] Verify the 1.1.0 baseline DMG layout and drag installation.
-- [ ] Publish source, MIT license, third-party notices, checksums, and tested hardware/OS matrix.
+- [ ] Publish source, MITNC-1.0 license, third-party notices, checksums, and tested hardware/OS matrix.

@@ -8,7 +8,7 @@
 
 <img src="assets/icon-512.png" alt="EdgeControl icon" width="128" height="128" align="left">
 
-EdgeControl is an open-source, offline macOS menu-bar utility that maps a deliberate physical-edge ingress on a built-in or selected external Apple trackpad to continuous volume or brightness control.
+EdgeControl is a source-available, offline macOS menu-bar utility that maps a deliberate physical-edge ingress on a built-in or selected external Apple trackpad to continuous volume or brightness control.
 
 <br clear="left" />
 
@@ -152,7 +152,7 @@ This implementation was written independently for this repository. No Verge, Sli
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT + NO CLAUDE (MITNC-1.0). See [LICENSE](LICENSE).
 
 Version 1.7.6 adds bounded, age-checked input delivery, immediate pause teardown, channel-balanced and finite-only volume control, full DDC reply validation, and an automatic-update preference in About.
 
