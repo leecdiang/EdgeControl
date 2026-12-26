@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Omit device identifiers, raw touch traces and unredacted diagnostic logs.
+        For security issues, [report privately](https://github.com/leecdiang/EdgeControl/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: App and macOS versions, trackpad type and display connection
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Describe the gesture, start edge, assigned control and what changed on screen.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true

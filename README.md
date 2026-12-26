@@ -21,7 +21,7 @@ brew tap leecdiang/edgecontrol
 brew install --cask edgecontrol
 ```
 
-EdgeControl is ad-hoc signed and not notarized, so Gatekeeper quarantines the first launch. Either install with `brew install --cask --no-quarantine leecdiang/edgecontrol/edgecontrol`, or right-click the app > Open the first time.
+EdgeControl uses an ad-hoc signature and has not been notarized by Apple. Verify the DMG against the official release before installing.
 
 **Manual:** download `EdgeControl-<version>-macOS.dmg` from the [Releases page](https://github.com/leecdiang/EdgeControl/releases), open it, and drag the app to Applications.
 
@@ -37,6 +37,8 @@ EdgeControl is ad-hoc signed and not notarized, so Gatekeeper quarantines the fi
 This is not a plain "touch the edge, then move" gesture: the contact must be **born at the extreme edge** (the entry strip) and establish clear vertical intent within a short deadline. Interior-born contacts are permanently rejected for the whole contact lifetime, and any multi-touch frame rejects the entire current lifecycle until every finger lifts.
 
 ## Status
+
+[Release history and validation records](Docs/Release-history.md)
 
 Version 1.8.6 reduces repeated input/display/UI work and hardens callback-silence and queued-frame recovery. HUD mode changes preserve active gestures. See [1.8.6 validation](VALIDATION_1.8.6.md) and the [code review](Docs/REVIEW_2026-11-04.md).
 

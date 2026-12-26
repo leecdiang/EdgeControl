@@ -21,7 +21,7 @@ brew tap leecdiang/edgecontrol
 brew install --cask edgecontrol
 ```
 
-EdgeControl 是 ad-hoc 签名且未公证，Gatekeeper 会隔离首次启动：可用 `brew install --cask --no-quarantine leecdiang/edgecontrol/edgecontrol` 安装，或首次运行时右键 > 打开。
+EdgeControl 使用临时签名，尚未经过 Apple 公证。安装前请与正式发布版本核对 DMG 校验值。
 
 **手动安装：** 从 [Releases 页面](https://github.com/leecdiang/EdgeControl/releases) 下载 `EdgeControl-<版本>-macOS.dmg`，打开后把应用拖入 Applications。
 
@@ -37,6 +37,8 @@ EdgeControl 是 ad-hoc 签名且未公证，Gatekeeper 会隔离首次启动：�
 这不是普通的"碰到边缘再上下滑动"：contact 必须**出生在极窄的边缘入口条内**（只有从机身滑入才可能），并在短时间内建立明确的纵向意图。内部出生的 contact 在整个生命周期内被永久拒绝；任何多指帧都会拒绝整个生命周期，直到所有手指抬起。
 
 ## 状态
+
+[历次版本说明和验证记录](Docs/Release-history.md)
 
 1.8.6 减少输入、显示和 UI 的重复工作，补强回调断流及旧队列帧的恢复保护；切换 HUD 模式时保留正在进行的手势。见 [1.8.6 验证记录](VALIDATION_1.8.6.md)及[代码审查](Docs/REVIEW_2026-11-04.md)。
 
