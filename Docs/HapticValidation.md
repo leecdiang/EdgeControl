@@ -33,7 +33,7 @@ For 1.5.1, end a Strong gesture immediately after its primary tick and repeat ac
 ## Notes
 
 - No competitor haptic constants were copied; pattern values were never needed because the actuator API does not exist on this OS.
-- TCC permissions required: none (see BUILD_REPORT.md Permissions).
+- TCC permissions required: none (see [permissions](SECURITY_AND_PRIVACY.md#permissions)).
 
 ## 1.7.5 cooldown regression (2026-11-01)
 

@@ -1,6 +1,6 @@
 # Gesture Tuning
 
-All values below were tuned from live hardware traces on the validation machine.
+The measurements below come from one MacBook Air. The current settings are in [AppSettings.swift](../EdgeControl/Settings/AppSettings.swift) and [EdgeGestureTypes.swift](../EdgeControl/Gesture/EdgeGestureTypes.swift).
 
 ## Test machine
 
@@ -27,9 +27,9 @@ The entry-strip and raw-contact values below come from the reference-machine tra
 
 ## Independent adjustment speed and false-touch protection
 
-Adjustment speed is post-activation gain only: Precise `0.75×`, Standard `1.00×`, and Fast `1.35×`. The selected multiplier is pinned at activation. Legacy continuous-sensitivity values migrate to the nearest preset using midpoint thresholds `0.875` and `1.175`.
+Speed changes the gain once a gesture starts. EdgeControl keeps the selected multiplier for that gesture. The presets are Precise (`0.50×`), Standard (`0.70×`) and Fast (`0.95×`). Older sensitivity values map to the nearest preset, with cutoffs at `0.600` and `0.825`.
 
-False-touch protection controls only the recent-typing window and contact-birth strips:
+Touch protection sets the pause after typing and the width of each starting area.
 
 | Profile | Typing window | Left strip | Right strip |
 | --- | ---: | ---: | ---: |
@@ -76,15 +76,17 @@ The reference traces separated palm jitter (~0.5–0.6) from deliberate slides (
 
 The direction that satisfies activation is stored for the active lifecycle. A same-side round trip remains adjustable, but displacement more than 0.5% beyond the activation baseline in the opposite direction cancels the gesture. Comparing with the committed direction, rather than only the immediately previous sample, prevents a gradual reversal from crossing first inside the noise deadband and escaping cancellation on its next frame.
 
-## Haptic detents (UX feel, Diang-verified)
+## Haptic feedback
 
-- Detent interval 2% (50 value boundaries across the full range).
+- Light feedback ticks every 4%. Standard and Strong tick every 2% (50 steps across the full range). See [haptic tests](HapticValidation.md).
 - Hysteresis 0.008 prevents re-crossing the same boundary from micro-jitter.
 - Pulse cooldown 30 ms: preserves denser 2% feedback at normal swipe speed while rate-limiting very fast movement.
 
-## Value mapping (gain 1.15 → 2.0)
+## Value mapping
 
-With gain 1.15 a single swipe from a mid-trackpad activation could only cover ~55% of the range, so 0% and 100% were unreachable in one gesture (Diang: "滑到最低后不是 0"). With gain 2.0 the full trackpad height (normalized y ∈ [0, 1]) maps to the full value range: sliding to the bottom/top edge clamps to 0/1 from any initial value. Verified live: one down-swipe reached 0.000 (screen black), one up-swipe reached 1.000. Per-device normalization keeps the behavior consistent across Mac models with different trackpad sizes.
+[ContinuousValueMapper](../EdgeControl/Actions/ContinuousValueMapper.swift) computes `initialValue + deltaY × 2.0 × speedMultiplier` and clamps the result to [0, 1]. At Standard speed, moving through half the trackpad height changes the value by up to 70 percentage points.
+
+In the original hardware test, a gain of 1.15 covered about 55% of the range from the midpoint. Diang reported “滑到最低后不是 0”. With a gain of 2.0, one downward swipe reached 0.000 (screen black) and an upward swipe reached 1.000.
 
 ## Polarity (y-axis)
 
