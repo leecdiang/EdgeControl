@@ -1,9 +1,24 @@
-# EdgeControl 1.8.6 validation
+# EdgeControl 1.8.6 · build 20
 
-Version 1.8.6 / build 20 includes the reviewed changes in 54ad71d and 5fa9d4d plus release metadata. The detailed findings, pre-fix failures and limitations are in [the code review](Docs/REVIEW_2026-11-04.md).
+[Release notes](RELEASE_NOTES_1.8.6.md) · [Code review in Chinese](Docs/REVIEW_2026-11-04.md) · [Hardware checklist](Docs/LOCAL_VALIDATION_REQUIRED.md)
 
-Local validation of the reviewed implementation completed with 174 XCTest cases and zero failures, eight update-feed regressions, native HUD rendering checks, and arm64/x86_64 Release compilation. Simulated DisplayServices loading passed concurrent success/failure and missing-symbol recovery tests, including ThreadSanitizer. No physical volume/brightness changes or haptic feel are inferred from these tests.
+The review covered commits `54ad71d` and `5fa9d4d`. The first fixed a HUD mode change that interrupted a gesture. Two more tests caught a gap in trackpad callbacks and a queued touch that survived a quick switch off and on.
 
-Publication requires the exact candidate commit to pass the repository CI, then verifies its retained SOURCE_COMMIT, ZIP/DMG hashes, universal app and nested signatures. The archive is signed using the existing local Keychain Sparkle key and checked against the app's embedded public key and the currently installed app's trusted key. The generated appcast is parsed by the pinned Sparkle version before publishing; downloaded release assets are compared byte for byte before marking the release latest.
+## Test results
 
-The publish script supports `--publish-only` so the current installed version can exercise Sparkle's real online updater first. Manual installation remains a separate verified, backup-preserving fallback. A successful feed/signature check alone is not evidence of an end-to-end online installation. Actual publication and installation results are recorded separately after execution.
+| Check | Result |
+| --- | --- |
+| XCTest | All 174 tests passed, including gesture recovery and native HUD rendering. |
+| Update feed | All eight Python tests passed. The pinned Sparkle parser accepted the generated feed and rejected the malformed sample. |
+| DisplayServices | A simulated loader handled concurrent lookups, missing symbols and retries. The same tests passed under ThreadSanitizer. |
+| Release build | Compiled for arm64 and x86_64. The [review](Docs/REVIEW_2026-11-04.md) records the first signing failure and the separate verification of a clean copy. |
+
+On hardware, check pointer recovery after a disconnect, feel the three haptic settings and try the HUD on multiple displays. Measuring power and device latency needs a separate run with the same hardware and input sequence.
+
+## From a CI build to an update
+
+The [release script](Scripts/publish_validated_release.sh) checks the workflow, commit and package hashes. It reads the version and build from the app, checks both architectures and verifies the nested signatures.
+
+Sparkle signs the ZIP with the existing key. The script compares the app’s public key with the installed copy, verifies the archive signature and parses the generated feed. It downloads the draft attachments and checks their hashes before marking the release as latest.
+
+With `--publish-only`, the installed copy stays in place so you can test an update through Sparkle. Verify that the relaunched app reports build 20. The [manual installer](Scripts/install_validated_release.sh) keeps a backup of the previous installation.

@@ -1,4 +1,4 @@
-# Gesture Tuning
+# Tuning edge gestures
 
 The measurements below come from one MacBook Air. The current settings are in [AppSettings.swift](../EdgeControl/Settings/AppSettings.swift) and [EdgeGestureTypes.swift](../EdgeControl/Gesture/EdgeGestureTypes.swift).
 
@@ -10,16 +10,16 @@ The measurements below come from one MacBook Air. The current settings are in [A
 
 ## Current values
 
-The entry-strip and raw-contact values below come from the reference-machine traces. The 450ms deadline, 3% pre-activation corridor, and 0.80 directionality threshold are a subsequent false-trigger hardening decision and require a short physical regression run before the next binary release.
+The traces showed where fingers first touched the pad. The 450 ms deadline, 3% pre-activation corridor and 0.80 directionality threshold came later, to filter out ordinary swipes. Try those three settings on several trackpad sizes using the [hardware checklist](LOCAL_VALIDATION_REQUIRED.md).
 
-| Parameter | Value | Where | Rationale (evidence) |
+| Parameter | Standard value | Source | Why |
 | --- | ---: | --- | --- |
 | `leftEntryStripWidth` | 0.008 | `EdgeGestureTypes.swift` | Deliberate left-edge births measured x ≈ 0.0–0.0018; resting-palm births during typing measured x ≈ 0.007–0.010. |
 | `rightEntryStripWidth` | 0.015 | `EdgeGestureTypes.swift` | Right-edge births measured x ≈ 0.985–1.0, so the right strip remains wider. |
 | `entryCorridor` | 0.03 | `EdgeGestureTypes.swift` | Before activation, remaining within 3% of the edge prevents a horizontal swipe from moving inward and becoming eligible later. |
 | `controlCorridor` | 0.08 | `EdgeGestureTypes.swift` | After activation, 8% preserves comfortable vertical control; leaving it cancels the session. |
 | `minimumInwardTravel` | 0.0 | `EdgeGestureTypes.swift` | See "Inward travel" below. |
-| `outwardRejectionTravel` | 0.004 | `EdgeGestureTypes.swift` | A contact born in the strip that moves away from its edge (toward the pad edge) is rejected as `initialMotionNotInward`. |
+| `outwardRejectionTravel` | 0.004 | `EdgeGestureTypes.swift` | The [recognizer](../EdgeControl/Gesture/GestureEngine.swift) rejects movement toward the outside edge by more than 0.4% of the pad width from the starting point. |
 | `minimumVerticalMove` | 0.015 | `EdgeGestureTypes.swift` | 1.5% of trackpad height must be covered within the entry deadline for activation ("obvious vertical motion"). |
 | `directionalityRatio` | 0.80 | `EdgeGestureTypes.swift` | At least 80% of the pre-activation vertical path must remain in one direction; deliberate traces measured about 0.9+, palm jitter about 0.5–0.6. |
 | `entryTimeout` | 0.450 s | `EdgeGestureTypes.swift` | See "Entry deadline" below. |
@@ -37,20 +37,20 @@ Touch protection sets the pause after typing and the width of each starting area
 | Standard | 350ms | 0.008 | 0.015 |
 | Light | 200ms | 0.010 | 0.019 |
 
-The 450ms deadline, 3% candidate corridor, 8% Active corridor, 0.80 directionality, 1.5% vertical intent, outward rejection, interior-birth latch and multi-touch latch remain identical across profiles. A contact rejected for recent typing stays rejected until all fingers lift; an Active gesture is never interrupted. Changing admission settings while a contact is down discards it until lift. These profile values are 1.4.0 product assumptions and require physical false-positive/false-negative tuning on the release machine.
+Recent typing can block a new touch until all fingers lift. Typing during an active adjustment lets it continue. Changing touch protection while a finger is down ends that gesture. The profiles use the same movement thresholds. To tune them, count both accidental activations and missed swipes on each device.
 
 ## Inward travel (0.008 → 0.0)
 
-The original constant required ≥0.8% inward travel before vertical intent counted. Live raw traces show that edge-pinned contacts report normalized x pinned at 0.0 (left) / 1.0 (right) while the finger slides vertically along the edge; the largest inward excursion ever measured during a slide-in was 0.0011 (0.11%). A positive threshold therefore made every physical edge ingress time out (observed: multiple left-edge slide-ins rejected at 250 ms with 0% inward travel).
+Early builds required 0.8% inward travel before vertical movement counted. In the traces, the sensor often reported a constant x of 0.0 on the left or 1.0 on the right. The largest inward movement was just 0.11%. Several left-edge swipes timed out at 250 ms with zero reported inward movement.
 
-Because the hardware pins edge X, physical ingress cannot be proven from X travel alone. It is approximated conservatively by:
+The recognizer now checks four things.
 
-1. Birth inside the narrow, independently tuned left/right entry strip;
-2. remaining within the 3% pre-activation corridor;
-3. `outwardRejectionTravel` — a strip-born contact that moves back toward its edge is rejected;
-4. 1.5% vertical intent with at least 80% directional consistency inside 450ms.
+1. The first contact falls inside the left or right entry strip.
+2. The finger stays within 3% of the edge until activation.
+3. Outward motion from the starting point stays within 0.4% of the pad width.
+4. Within 450 ms, the finger moves vertically by 1.5% of the pad height, with at least 80% of its vertical travel in one direction.
 
-Inside-born contacts still never activate: `beginLifecycle` rejects any birth outside the strip for the entire contact lifetime (spec D/E), verified live.
+In the live test, a finger that started inside the pad and then moved to the edge only moved the pointer. The same contact stayed ineligible until lift.
 
 ## Entry deadline (250 → 350 → 600 → 800 → 450 ms)
 
@@ -60,21 +60,21 @@ Sequential tuning from live traces of natural slide-ins:
 - 350 ms recovered 288–331 ms cases but still rejected a 620 ms dwell-then-push.
 - 600 ms rejected a 620 ms dwell (the finger rested at the edge before pushing).
 - 800 ms accepted the observed dwell-then-push pattern (real vertical motion started ~620 ms after birth, then covered 40% of the height decisively).
-- 450 ms is the current product decision: it retains the measured 256–331ms deliberate gestures but intentionally rejects the 620ms dwell because the intended gesture is "enter, then immediately move vertically".
+- 450 ms accepted the 256–331 ms swipes and filtered out the 620 ms pause.
 
-Spec H (pause beyond the deadline, then move → no activation) now rejects any candidate that has not established vertical intent within 450ms. Once a gesture becomes Active, this deadline no longer limits its duration.
+The deadline applies only to the start of a gesture. Once the adjustment begins, it can continue for as long as the finger stays in the active area.
 
 ## Candidate and active corridors
 
 The candidate and active phases deliberately use different widths. A candidate that goes beyond 3% is terminally rejected until lift, preventing an ordinary inward/horizontal swipe from later turning vertical. After activation, the wider 8% corridor remains available for comfortable adjustment. Synthetic tests cover both rejection at 3.1% and continued Active operation at 6%.
 
-## Directionality hardening (0.75 → 0.80)
+## Distinguishing a swipe from jitter (0.75 → 0.80)
 
 The reference traces separated palm jitter (~0.5–0.6) from deliberate slides (~0.9+) cleanly. Raising the threshold to 0.80 also rejects a borderline 0.75 oscillating path. This requirement applies only before activation; deliberate fine adjustment remains available after the session is Active.
 
 ## Active zero-cross cancellation
 
-The direction that satisfies activation is stored for the active lifecycle. A same-side round trip remains adjustable, but displacement more than 0.5% beyond the activation baseline in the opposite direction cancels the gesture. Comparing with the committed direction, rather than only the immediately previous sample, prevents a gradual reversal from crossing first inside the noise deadband and escaping cancellation on its next frame.
+After an upward start, you can lower the value again by sliding back toward the starting height. Moving more than 0.5% of the pad height below that baseline cancels the gesture. The same rule works in reverse for a downward start. Measuring from the baseline catches a reversal even when each individual step is tiny.
 
 ## Haptic feedback
 
@@ -90,4 +90,4 @@ In the original hardware test, a gain of 1.15 covered about 55% of the range fro
 
 ## Polarity (y-axis)
 
-On this machine the MultitouchSupport normalized y grows with physical upward motion (y = 0 is the bottom of the trackpad). An upward swipe therefore yields positive deltaY, and `target = initial + deltaY × gain` increases the value — matching volume/brightness key convention. Verified with a directed up-swipe (volume 30 → 59) then down-swipe. Re-validate the sign on other hardware/OS combos.
+On the test Mac, y = 0 was the bottom of the trackpad. One upward swipe raised the volume from 30 to 59. Swiping down lowered it again. Repeat this check when adding a new trackpad or macOS version.

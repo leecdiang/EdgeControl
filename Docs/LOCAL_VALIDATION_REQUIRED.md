@@ -1,6 +1,6 @@
-# LOCAL_VALIDATION_REQUIRED checklist
+# Hardware and release checklist
 
-Checked items have recorded evidence on the macOS 26.5 arm64 reference machine. Unchecked items, other platforms, and the post-1.1 source hardening are not claimed to work merely because the repository contains an implementation.
+Checked items record results from the Apple Silicon test Mac running macOS 26.5. Each version number identifies the build used for that test. For a new run, record the app build, Mac model, trackpad and macOS version. See the [1.8.6 test results](../VALIDATION_1.8.6.md) for automated checks.
 
 ## Build and concurrency
 
@@ -15,7 +15,7 @@ Checked items have recorded evidence on the macOS 26.5 arm64 reference machine. 
 
 ## MultitouchSupport ABI
 
-File: `EdgeControl/PrivateFrameworks/ECPrivateAPIBridge.c`
+[Private API bridge](../EdgeControl/PrivateFrameworks/ECPrivateAPIBridge.c)
 
 - [x] Confirm framework path `/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport` on macOS 26.5.
 - [x] Confirm required device/callback/start/stop symbols on macOS 26.5.
@@ -34,11 +34,11 @@ File: `EdgeControl/PrivateFrameworks/ECPrivateAPIBridge.c`
 - [ ] Confirm a connected Magic Mouse is rejected by the portrait-surface heuristic and never drives an edge action.
 - [ ] Capture the Debug `[ECProbe] selected trackpad` kind and surface dimensions for each tested Magic Trackpad and Magic Mouse generation.
 - [ ] With multiple external trackpads, document which list entry is selected; 1.3.0 intentionally chooses the first matching surface.
-- [ ] Connect/disconnect a Magic Trackpad, press **Rescan Trackpads**, and confirm the old bridge closes before the new bridge opens.
+- [ ] Connect/disconnect a Magic Trackpad, click **Gestures → Rescan**, and confirm the old bridge closes before the new bridge opens.
 - [ ] Disconnect Bluetooth once during a candidate and once during an active gesture; confirm the 750 ms callback watchdog resets recognition, restores cursor movement, ends the HUD session, and permits a clean rescan.
 - [ ] Repeat external selection after sleep/wake and after app relaunch.
 
-## Physical Edge Entry UX
+## Sliding in from the palm rest
 
 - [x] Record outside-to-inside births at both physical edges on the reference machine.
 - [x] Verify a center-born contact never triggers after visiting an edge.
@@ -114,7 +114,7 @@ File: `ECPrivateAPIBridge.c`, symbols `DisplayServicesGetBrightness` and `Displa
 - [ ] Confirm no Accessibility permission is requested by pointer control.
 - [ ] Verify the HUD does not activate the app, accept clicks, steal focus, or appear on the wrong display.
 - [ ] Inspect the 144×40 clipped `.hudWindow` blur over light, dark, colorful, and full-screen content; confirm no rectangular material plate leaks outside the capsule.
-- [ ] Confirm the 52% semantic veil is opaque enough for text contrast while retaining visible frosted blur.
+- [ ] Confirm the [64% background layer](../EdgeControl/UI/EdgeUITheme.swift) is opaque enough for text contrast while retaining visible frosted blur.
 - [ ] Inspect the same clipped `.hudWindow` implementation on macOS 13–15.
 - [ ] Verify 650 ms normal dismissal, 1.5 s error dismissal, continuous value updates, and normal/error width transitions.
 - [ ] Verify Reduce Motion and Reduce Transparency accessibility behavior.
@@ -124,26 +124,26 @@ File: `ECPrivateAPIBridge.c`, symbols `DisplayServicesGetBrightness` and `Displa
 ## Menu bar and Settings
 
 - [ ] Inspect the 304-point custom menu in light/dark appearance and with larger text; no status, card, quick toggle, warning, Settings, or Quit control may clip.
-- [ ] Confirm left/right edge cards, master, Haptic, HUD, and Login controls mutate the same settings as the full Settings window.
+- [ ] Change each edge assignment, the master switch, Haptic and HUD in the menu. Check the corresponding values in Settings. Test **Check for Updates** separately.
 - [ ] Confirm the window-style menu closes normally when clicking elsewhere and does not steal focus from the foreground app during ordinary open/close use.
-- [ ] Inspect Controls, Feedback, Devices, and About at the 520×430 minimum and after resizing; cards and captions must remain readable without horizontal clipping.
+- [ ] Open **Gestures**, **Feedback** and **General** at the default 620 × 640 pt size and the minimum 560 × 540 pt size. Check that all cards and captions fit.
 - [ ] Confirm Settings always reopens the existing window, preserves the selected tab during that process lifetime, and does not create duplicate windows.
 
-## ZERO_PERMISSION_GOAL
+## Permission prompts
 
 - [ ] Test on a clean macOS user account with no prior TCC grants.
 - [x] Confirm no Accessibility prompt on the reference account.
 - [x] Confirm no Input Monitoring prompt on the reference account.
 - [x] Confirm no Screen Recording prompt on the reference account.
 - [x] Confirm no Full Disk Access requirement on the reference account.
-- [ ] Record any OS-version-specific deviations; do not turn this goal into a marketing claim without evidence.
+- [ ] If a prompt appears, record the macOS version, the action that triggered it and the permission requested.
 
 ## Release engineering
 
 - [x] Populate every app-icon slot with original artwork.
 - [x] Populate the bundle identifier, 1.6.0 marketing version, and build number 3.
 - [x] Validate the ad-hoc 1.1.0 baseline with Hardened Runtime and private runtime loading.
-- [ ] Sign with Developer ID Application.
+- [ ] [Export a Developer ID Application build](NOTARIZATION.md).
 - [ ] Notarize and staple the app/DMG.
 - [ ] Verify Gatekeeper on a second clean Mac.
 - [x] Verify the 1.1.0 baseline DMG layout and drag installation.

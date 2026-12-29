@@ -1,81 +1,47 @@
-# Notarization
+# Signing and notarization
 
-This document is prepared so that only credentials need to be supplied to produce a production-notarized DMG. Nothing here requires code changes.
+[EdgeControl 1.8.6](https://github.com/leecdiang/EdgeControl/releases/tag/v1.8.6) uses an ad hoc signature. Apple hasn’t notarized this build. Sparkle verifies the ZIP used for updates with a separate Ed25519 signature.
 
-## Current state (2026-08-17)
+## What the scripts do
 
-- **Signing:** ad-hoc (`codesign --force --deep --sign -`). The validation machine has no Apple Developer ID certificate (`security find-identity -v -p codesigning` returns none).
-- **Notarization:** NOT PERFORMED.
-- **Distribution artifact:** `dist/EdgeControl-1.1.0-macOS.dmg`, signed ad-hoc, verified drag-to-Applications install for the 1.1.0 baseline.
+| Script | Output |
+| --- | --- |
+| [build_release.sh](../Scripts/build_release.sh) `build` | With no `DEVELOPMENT_TEAM`, the script builds for Apple Silicon and Intel, signs the nested components and app ad hoc, then verifies the bundle. |
+| [build_release.sh](../Scripts/build_release.sh) `archive` | Creates `build/EdgeControl.xcarchive` for export through Xcode. |
+| [package_dmg.sh](../Scripts/package_dmg.sh) | Copies the supplied app into a disk image. `CODESIGN_IDENTITY` signs the image. `NOTARY_PROFILE` submits it to Apple and staples the ticket. |
 
-## Prerequisites (user-supplied, via local keychain only)
+## Preparing a Developer ID build
 
-1. An Apple Developer Program membership.
-2. A **Developer ID Application** certificate installed in the local keychain (name e.g. `Developer ID Application: Your Name (TEAMID)`).
-3. An App Store Connect API key or an app-specific password stored as a notarytool keychain profile, e.g.:
+1. Install a Developer ID Application certificate in the signing Mac’s keychain. Archive the app with your development team selected. The Release configuration enables Hardened Runtime.
+2. Export a Developer ID build from Xcode. The bundle includes Sparkle helpers, frameworks and XPC services. Check the [distribution signing instructions](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac) before packaging.
+3. Save a [notarytool profile](https://developer.apple.com/documentation/technotes/tn3147-migrating-to-the-latest-notarization-tool#Save-credentials-in-the-keychain) in the keychain. Enter the app-specific password at the prompt.
 
-```bash
+```sh
 xcrun notarytool store-credentials "EdgeControl-Notary" \
-  --apple-id "you@example.com" \
-  --team-id "TEAMID" \
-  --password "app-specific-password"
+  --apple-id "you@example.com" --team-id "TEAMID"
 ```
 
-Credentials must never be typed into chat, files, or scripts by anyone else. Use only the local keychain.
+## Packaging the exported app
 
-## Steps
+Run from the repository root. Replace the app path and signing identity with the ones from your export. Use a separate filename for the signed image.
 
-```bash
-cd <repo>
-APP=build/DerivedData/Build/Products/Release/EdgeControl.app
+```sh
+APP="/path/to/export/EdgeControl.app"
+DMG="$PWD/build/EdgeControl-DeveloperID.dmg"
 IDENTITY="Developer ID Application: Your Name (TEAMID)"
-NOTARY_PROFILE="EdgeControl-Notary"
-VERSION=1.1.0
 
-# 1. Build Release
-./Scripts/build_release.sh build
-
-# 2. Sign the app with hardened runtime + timestamp (the project already sets
-#    ENABLE_HARDENED_RUNTIME = YES in Release).
-codesign --force --timestamp \
-  --options runtime \
-  --sign "$IDENTITY" \
-  --entitlements EdgeControl/EdgeControl.entitlements \
-  "$APP"
-
-# 3. Verify
 codesign --verify --deep --strict --verbose=2 "$APP"
-
-# 4. Package the DMG (signs the DMG with the same identity)
-CODESIGN_IDENTITY="$IDENTITY" ./Scripts/package_dmg.sh "$APP" "dist/EdgeControl-$VERSION-macOS.dmg"
-
-# 5. Notarize + staple
-xcrun notarytool submit "dist/EdgeControl-$VERSION-macOS.dmg" \
-  --keychain-profile "$NOTARY_PROFILE" --wait
-
-xcrun stapler staple "dist/EdgeControl-$VERSION-macOS.dmg"
-
-# 6. Validate
-spctl --assess --type open --context context:primary-signature -vv "dist/EdgeControl-$VERSION-macOS.dmg"
+CODESIGN_IDENTITY="$IDENTITY" NOTARY_PROFILE="EdgeControl-Notary" \
+  ./Scripts/package_dmg.sh "$APP" "$DMG"
+xcrun stapler validate "$DMG"
+spctl --assess --type open --context context:primary-signature -vv "$DMG"
 ```
 
-`package_dmg.sh` already runs the notarize/staple steps when `CODESIGN_IDENTITY` and `NOTARY_PROFILE` are set (steps 4–5 can be done in one command; the manual sequence above is the same thing with more visibility).
+Check the [notarization result and log](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution). For an installation test, use a second Mac and check the copy in Applications.
 
-## Hardened runtime and private APIs
-
-Hardened Runtime is enabled in Release. The private interfaces used here (MultitouchSupport contacts, DisplayServices) do not require entitlements to load via `dlopen`/`dlsym` on the validation machine — verified working in the ad-hoc build. If notarization-time validation (or a future macOS) blocks any of them:
-
-- Check the specific error with `xcrun stapler validate` / Console.
-- If a private interface fails under Hardened Runtime, the app already fails closed: the backend reports unavailable and the rest of the app keeps working (verified pattern).
-- Do not disable Hardened Runtime globally; record the precise reason and scope instead.
-
-## Gatekeeper verification after install
-
-```bash
+```sh
 spctl --assess --type execute -vv /Applications/EdgeControl.app
 codesign --verify --deep --strict --verbose=2 /Applications/EdgeControl.app
 ```
 
-## If no credentials are ever supplied
-
-The ad-hoc `dist/EdgeControl-1.1.0-macOS.dmg` remains the current baseline deliverable. Gatekeeper will show "unidentified developer" for the ad-hoc build on other machines — that is expected and acceptable for local distribution.
+Test trackpad input and built-in brightness on the target macOS version. EdgeControl loads MultitouchSupport and DisplayServices at runtime. The ad hoc 1.1.0 build passed a drag-to-Applications test on the original test Mac. Record new results in the [hardware checklist](LOCAL_VALIDATION_REQUIRED.md).
